@@ -53,7 +53,7 @@ On the **web service** (not Postgres), set:
 | `DATABASE_URL` | Yes | Reference from Postgres service `${{Postgres.DATABASE_URL}}` |
 | `JWT_SECRET` | Yes | `openssl rand -base64 32` |
 | `SESSION_SECRET` | Yes | `openssl rand -base64 32` |
-| `NEXT_PUBLIC_APP_URL` | Yes | `https://YOUR-APP.up.railway.app` (after first deploy) |
+| `NEXT_PUBLIC_APP_URL` | Yes | `https://dashboard.urbanlinknetworks.com` (official production URL) |
 | `NODE_ENV` | Yes | `production` |
 | `STORAGE_PROVIDER` | Yes | `google_drive` for production receipts |
 | `GOOGLE_SERVICE_ACCOUNT_EMAIL` | Yes* | From your GCP service account |
@@ -75,7 +75,9 @@ On the **web service** (not Postgres), set:
 
 1. Deploy triggers on push to `main`
 2. `preDeployCommand` runs Prisma migrations automatically
-3. Open `https://YOUR-APP.up.railway.app/api/health` → should return `{"status":"ok",...}`
+3. Health checks (both should return `{"status":"ok",...}`):
+   - Primary: `https://dashboard.urbanlinknetworks.com/api/health`
+   - Break-glass: `https://ulnweb-production.up.railway.app/api/health`
 4. Run seed **once** (Railway shell or locally against prod URL):
 
    ```bash
@@ -84,9 +86,28 @@ On the **web service** (not Postgres), set:
 
 5. Log in at `/login` and **change default passwords immediately**
 
-### 2.5 Custom domain (recommended)
+### 2.5 Custom domain (configured)
 
-Railway → Settings → Networking → add `dashboard.urbanlinknetworks.com` (or your domain). Update `NEXT_PUBLIC_APP_URL` to match.
+**Official production URL:** `https://dashboard.urbanlinknetworks.com`
+
+| Host | Role |
+|------|------|
+| `dashboard.urbanlinknetworks.com` | Primary company dashboard (use this everywhere user-facing) |
+| `ulnweb-production.up.railway.app` | Railway default — keep for deploy/troubleshooting only |
+
+**DNS (Cloudflare):** `dashboard` CNAME → Railway target, **DNS only** (gray cloud). Railway verify TXT on `_railway-verify.dashboard`.
+
+**Railway:** Settings → Networking → Custom Domain → `dashboard.urbanlinknetworks.com` (verified).
+
+**Required env on `@uln/web`:**
+
+```text
+NEXT_PUBLIC_APP_URL=https://dashboard.urbanlinknetworks.com
+```
+
+Used for email “View in dashboard” links. In-app navigation is relative and works on either host. After changing this variable, **redeploy** the web service so the running process picks it up.
+
+Do **not** change `DATABASE_URL` or other private Railway service URLs when updating the public domain.
 
 ---
 
@@ -121,9 +142,9 @@ Add the URL later in App Store Connect and Play Console.
 
 ### 3.3 Update production API URL + EAS project
 
-After Railway deploy:
+After the web dashboard is live on the custom domain:
 
-1. Set `EXPO_PUBLIC_API_URL` in [expo.dev](https://expo.dev) → Project → **Environment variables**, **or** edit `apps/mobile/eas.json` (`YOUR_RAILWAY_APP`).
+1. Set `EXPO_PUBLIC_API_URL` to `https://dashboard.urbanlinknetworks.com/api/v1` in [expo.dev](https://expo.dev) → Project → **Environment variables**, **or** use the values already in `apps/mobile/eas.json` (preview/production).
 2. Run `eas init` and commit `EAS_PROJECT_ID` (required for production push tokens).
 3. Fill `appleTeamId` / `ascAppId` in `eas.json` and add `google-play-service-account.json` (gitignored) before submit.
 
@@ -314,7 +335,8 @@ For automated submit, create a Play Console **service account** with release per
 
 ### Mobile — before stores
 - [ ] Real app icons (1024×1024)
-- [ ] `EXPO_PUBLIC_API_URL` points to Railway
+- [ ] `EXPO_PUBLIC_API_URL` points to `https://dashboard.urbanlinknetworks.com/api/v1`
+- [ ] Railway `NEXT_PUBLIC_APP_URL` is `https://dashboard.urbanlinknetworks.com`
 - [ ] Preview build tested on iOS + Android
 - [ ] Privacy policy URL live
 
