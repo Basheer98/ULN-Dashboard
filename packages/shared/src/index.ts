@@ -180,7 +180,8 @@ export function formatStatus(status: string): string {
   return status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-export { theme } from "./theme";
+export { theme, space, radius, layoutScale, shadows } from "./theme";
+export type { ThemeColor } from "./theme";
 export * from "./dates";
 export * from "./permissions";
 export * from "./states";
@@ -190,3 +191,4 @@ export * from "./project-import";
 export * from "./sheet-csv";
 export * from "./bank-statement";
 export * from "./expense-smart";
+export * from "./tasks";

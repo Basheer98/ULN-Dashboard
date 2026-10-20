@@ -9,27 +9,30 @@ import {
   View,
 } from "react-native";
 import { router, useFocusEffect } from "expo-router";
-import { getToken } from "../../src/lib/auth";
+import { getToken, getUser } from "../../src/lib/auth";
 import { loadOfficeSummary, type OfficeSummary } from "../../src/lib/office";
 import { colors, getStatusColor } from "../../src/lib/theme";
 import { fonts } from "../../src/lib/fonts";
-import { layout, screenStyles, textStyles } from "../../src/lib/layout";
+import { layout, screenStyles, tileStyle } from "../../src/lib/layout";
 import { ProjectSearchBar } from "../../src/components/project-search-bar";
 import { MetricGrid } from "../../src/components/metric-grid";
 import { StatusBadge } from "../../src/components/status-badge";
+import { ClockHeader } from "../../src/components/ClockHeader";
 
 export default function MonitorScreen() {
   const [data, setData] = useState<OfficeSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const [canApprove, setCanApprove] = useState(false);
 
   const load = useCallback(async () => {
-    const token = await getToken();
+    const [token, user] = await Promise.all([getToken(), getUser()]);
     if (!token) {
       router.replace("/login");
       return;
     }
+    setCanApprove(user?.role === "admin" || user?.role === "accountant");
     try {
       setError("");
       setData(await loadOfficeSummary(token));
@@ -71,9 +74,7 @@ export default function MonitorScreen() {
         />
       }
     >
-      <Text style={styles.eyebrow}>OWNER COMMAND CENTER</Text>
-      <Text style={textStyles.heading}>Business overview</Text>
-      <Text style={textStyles.subheading}>Live operations and items needing attention.</Text>
+      <ClockHeader subtitle="Live operations and items needing attention." />
 
       <View style={styles.searchWrap}>
         <ProjectSearchBar placeholder="Search any project by number, client, or address..." />
@@ -105,12 +106,14 @@ export default function MonitorScreen() {
         </TouchableOpacity>
       </View>
       <View style={screenStyles.actionRow}>
-        <TouchableOpacity
-          style={[screenStyles.actionBtn, styles.secondaryAction]}
-          onPress={() => router.push("/(tabs)/approvals")}
-        >
-          <Text style={styles.secondaryActionText}>Review approvals</Text>
-        </TouchableOpacity>
+        {canApprove && (
+          <TouchableOpacity
+            style={[screenStyles.actionBtn, styles.secondaryAction]}
+            onPress={() => router.push("/(tabs)/approvals")}
+          >
+            <Text style={styles.secondaryActionText}>Review approvals</Text>
+          </TouchableOpacity>
+        )}
         <TouchableOpacity
           style={[screenStyles.actionBtn, styles.secondaryAction]}
           onPress={() => router.push("/(tabs)/more")}
@@ -156,16 +159,9 @@ export default function MonitorScreen() {
 }
 
 const styles = StyleSheet.create({
-  eyebrow: {
-    fontFamily: fonts.bold,
-    color: colors.accent,
-    fontSize: 11,
-    lineHeight: 14,
-    letterSpacing: 1.5,
-  },
-  searchWrap: { marginTop: 14 },
+  searchWrap: { marginTop: 2, marginBottom: 4 },
   error: { fontFamily: fonts.medium, color: colors.danger, marginTop: 12, lineHeight: 18 },
-  primaryAction: { backgroundColor: colors.accent, borderWidth: 0 },
+  primaryAction: { backgroundColor: colors.accent, borderWidth: 0, borderRadius: layout.borderRadiusMd },
   primaryActionText: {
     fontFamily: fonts.semibold,
     color: colors.accentForeground,
@@ -174,9 +170,10 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   secondaryAction: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceElevated,
     borderColor: colors.border,
     borderWidth: 1,
+    borderRadius: layout.borderRadiusMd,
   },
   secondaryActionText: {
     fontFamily: fonts.semibold,
@@ -190,16 +187,12 @@ const styles = StyleSheet.create({
     color: colors.foreground,
     fontSize: 17,
     lineHeight: 22,
-    marginTop: 26,
+    marginTop: 20,
     marginBottom: 10,
   },
   card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: layout.borderRadius,
-    padding: 15,
-    marginBottom: 10,
+    ...tileStyle,
+    marginBottom: layout.gridGap,
   },
   projectNumber: {
     fontFamily: fonts.semibold,

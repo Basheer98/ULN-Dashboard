@@ -16,6 +16,7 @@ import {
   serializeReceiptForClient,
 } from "@/lib/receipt-upload";
 import { logFinanceAudit } from "@/lib/finance-audit";
+import { assertCanLinkReceipt } from "@/lib/finance-auth";
 
 export async function POST(request: NextRequest) {
   try {
@@ -56,6 +57,8 @@ export async function POST(request: NextRequest) {
       user.role === "fielder" && user.fielderId
         ? user.fielderId
         : formData.get("fielderId")?.toString() || null;
+
+    await assertCanLinkReceipt(user, { projectId });
 
     const [ocr, namingContext] = await Promise.all([
       scanReceiptImage(buffer),

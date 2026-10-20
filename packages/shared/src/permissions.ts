@@ -32,7 +32,9 @@ export type Permission =
   | "expense:self:create"
   | "expense:self:read"
   | "mileage:self:create"
-  | "receipt:self:upload";
+  | "receipt:self:upload"
+  | "tasks:read"
+  | "tasks:assign";
 
 const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
   admin: [
@@ -47,6 +49,7 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     "rates:read", "rates:write",
     "finance:admin", "finance:read", "finance:write", "finance:delete",
     "finance:export", "finance:reconcile", "finance:settings",
+    "tasks:read", "tasks:assign",
   ],
   dispatcher: [
     "projects:read", "projects:write", "attachments:write",
@@ -54,6 +57,7 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     "fielders:read", "fielders:write",
     "schedule:read", "schedule:write",
     "reports:read",
+    "tasks:read", "tasks:assign",
   ],
   accountant: [
     "projects:read", "attachments:write",
@@ -64,12 +68,13 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     "reports:read", "reports:export",
     "rates:read", "rates:write",
     "finance:read", "finance:write", "finance:export", "finance:reconcile",
+    "tasks:read",
   ],
   fielder: [
     "expense:self:create", "expense:self:read",
     "mileage:self:create", "receipt:self:upload",
   ],
-  coordinator: ["projects:read", "projects:enter"],
+  coordinator: ["projects:read", "projects:enter", "tasks:read", "tasks:assign"],
 };
 
 /** Statuses a project-entry user may set; invoiced/paid belong to finance. */
@@ -134,21 +139,32 @@ export function canAccessRoute(role: UserRole, path: string): boolean {
   if (path.startsWith("/schedule")) return hasPermission(role, "schedule:read");
   if (path.startsWith("/team")) return hasPermission(role, "users:read");
   if (path.startsWith("/rates")) return hasPermission(role, "rates:read");
+  if (path.startsWith("/tasks")) return hasPermission(role, "tasks:read");
   return false;
 }
 
+/** Office users who may receive assigned tasks (not fielders). */
+export const TASK_ASSIGNEE_ROLES: UserRole[] = [
+  "admin",
+  "dispatcher",
+  "accountant",
+  "coordinator",
+];
+
 export const NAV_BY_ROLE: Record<UserRole, string[]> = {
   admin: [
-    "/dashboard", "/projects", "/schedule", "/clients", "/fielders",
+    "/dashboard", "/tasks", "/projects", "/schedule", "/clients", "/fielders",
     "/invoices", "/payments", "/finance", "/reports", "/rates", "/team",
   ],
-  dispatcher: ["/dashboard", "/projects", "/schedule", "/clients", "/fielders", "/reports"],
+  dispatcher: [
+    "/dashboard", "/tasks", "/projects", "/schedule", "/clients", "/fielders", "/reports",
+  ],
   accountant: [
-    "/dashboard", "/projects", "/clients", "/fielders",
+    "/dashboard", "/tasks", "/projects", "/clients", "/fielders",
     "/invoices", "/payments", "/finance", "/reports", "/rates",
   ],
   fielder: [],
-  coordinator: ["/dashboard", "/projects"],
+  coordinator: ["/dashboard", "/tasks", "/projects"],
 };
 
 export const FINANCE_NAV = [

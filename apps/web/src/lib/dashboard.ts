@@ -1,4 +1,4 @@
-import type { UserRole } from "@uln/database";
+import type { Prisma, UserRole } from "@uln/database";
 import {
   canAccessRoute,
   canEnterProjects,
@@ -9,10 +9,60 @@ import {
 import { prisma } from "./prisma";
 import { computeProjectFinancials } from "./projects";
 import { currentMonthKey, getOperationsCostReport } from "./operations-cost";
+import { utcMonthlySeries } from "./analytics";
 
 const OPEN_STATUSES = ["draft", "assigned", "in_progress"] as const;
 const COMPLETED_STATUSES = ["complete", "invoiced", "paid"] as const;
 const PENDING_REVIEW = ["submitted", "pending_review"] as const;
+
+const COMPLETED_FINANCIALS_SELECT = {
+  completedAt: true,
+  sqft: true,
+  clientSqftRate: true,
+  lineItems: { select: { type: true, amount: true, fielderId: true } },
+  assignments: {
+    where: { status: { not: "cancelled" } },
+    select: {
+      id: true,
+      fielderId: true,
+      fielderSqftRate: true,
+      assignedSqft: true,
+      fielder: { select: { firstName: true, lastName: true, employmentType: true } },
+    },
+  },
+} satisfies Prisma.ProjectSelect;
+
+function completedBetween(from: Date | null, to: Date): Prisma.ProjectWhereInput {
+  return {
+    deletedAt: null,
+    status: { in: [...COMPLETED_STATUSES] },
+    completedAt: from ? { gte: from, lte: to } : { not: null, lte: to },
+  };
+}
+
+/** Billed, fielder pay and margin per month, using the same figures as the dashboard cards. */
+export async function getFinanceByMonth(from: Date | null, to: Date) {
+  const projects = await prisma.project.findMany({
+    where: completedBetween(from, to),
+    select: COMPLETED_FINANCIALS_SELECT,
+  });
+  return utcMonthlySeries(
+    projects.map((project) => {
+      const financials = computeProjectFinancials(project);
+      return {
+        date: project.completedAt!,
+        values: {
+          revenue: financials.client.total,
+          payout: financials.totalFielderPay,
+          margin: financials.margin,
+        },
+      };
+    }),
+    ["revenue", "payout", "margin"],
+    from,
+    to
+  );
+}
 
 export type Trend = { current: number; previous: number };
 
@@ -49,6 +99,134 @@ function comparisonWindows(now: Date) {
   };
 }
 
+export type TrendWording = {
+  versus: string;
+  noneEither: string;
+  noneBefore: string;
+};
+
+export type DashboardPeriod = {
+  value: string;
+  label: string;
+  start: Date | null;
+  end: Date;
+  previous: { start: Date; end: Date } | null;
+  wording: TrendWording | null;
+  isCurrentMonth: boolean;
+  chart: { from: Date | null; to: Date; subtitle: string };
+};
+
+export const DASHBOARD_PAST_MONTHS = 11;
+
+function monthName(date: Date, withYear: boolean): string {
+  return date.toLocaleDateString("en-US", {
+    month: "long",
+    ...(withYear ? { year: "numeric" } : {}),
+    timeZone: "UTC",
+  });
+}
+
+export function dashboardPeriodOptions(now = new Date()) {
+  const options = [{ value: "this-month", label: `This month (${monthName(now, false)})` }];
+  for (let i = 1; i <= DASHBOARD_PAST_MONTHS; i++) {
+    const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+    options.push({ value: currentMonthKey(month), label: monthName(month, true) });
+  }
+  options.push(
+    { value: "this-year", label: `This year (${now.getUTCFullYear()})` },
+    { value: "all", label: "All time" }
+  );
+  return options;
+}
+
+export function resolveDashboardPeriod(value: string | undefined, now = new Date()): DashboardPeriod {
+  const year = now.getUTCFullYear();
+
+  if (value === "all") {
+    return {
+      value,
+      label: "All time",
+      start: null,
+      end: now,
+      previous: null,
+      wording: null,
+      isCurrentMonth: false,
+      chart: { from: null, to: now, subtitle: "All time, by month" },
+    };
+  }
+
+  if (value === "this-year") {
+    const start = new Date(Date.UTC(year, 0, 1));
+    const lastYearStart = new Date(Date.UTC(year - 1, 0, 1));
+    const cutoff = new Date(Math.min(lastYearStart.getTime() + (now.getTime() - start.getTime()), start.getTime() - 1));
+    return {
+      value,
+      label: String(year),
+      start,
+      end: now,
+      previous: { start: lastYearStart, end: cutoff },
+      wording: {
+        versus: "same point last year",
+        noneEither: "None yet, same as last year",
+        noneBefore: "None at this point last year",
+      },
+      isCurrentMonth: false,
+      chart: { from: start, to: now, subtitle: `${year} so far, by month` },
+    };
+  }
+
+  const match = value?.match(/^(\d{4})-(\d{2})$/);
+  if (match) {
+    const start = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1));
+    const thisMonthStart = new Date(Date.UTC(year, now.getUTCMonth(), 1));
+    const earliest = new Date(Date.UTC(year, now.getUTCMonth() - DASHBOARD_PAST_MONTHS, 1));
+    if (start < thisMonthStart && start >= earliest) {
+      const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1) - 1);
+      const previousStart = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() - 1, 1));
+      const otherYear = start.getUTCFullYear() !== year;
+      const previousName = monthName(previousStart, previousStart.getUTCFullYear() !== year);
+      return {
+        value: currentMonthKey(start),
+        label: monthName(start, otherYear),
+        start,
+        end,
+        previous: { start: previousStart, end: new Date(start.getTime() - 1) },
+        wording: {
+          versus: previousName,
+          noneEither: `None, same as ${previousName}`,
+          noneBefore: `None in ${previousName}`,
+        },
+        isCurrentMonth: false,
+        chart: {
+          from: new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() - 5, 1)),
+          to: end,
+          subtitle: `6 months to ${monthName(start, true)}`,
+        },
+      };
+    }
+  }
+
+  const { monthStart, lastMonthStart, lastMonthCutoff } = comparisonWindows(now);
+  return {
+    value: "this-month",
+    label: monthName(now, false),
+    start: monthStart,
+    end: now,
+    previous: { start: lastMonthStart, end: lastMonthCutoff },
+    wording: {
+      versus: "same point last month",
+      noneEither: "None yet, same as last month",
+      noneBefore: "None at this point last month",
+    },
+    isCurrentMonth: true,
+    chart: {
+      from: new Date(Date.UTC(year, now.getUTCMonth() - 5, 1)),
+      to: now,
+      subtitle: "Last 6 months",
+    },
+  };
+}
+
 function previousMonthKey(now: Date): string {
   return currentMonthKey(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)));
 }
@@ -65,7 +243,11 @@ async function getBreakEvenProgress(now: Date, completedSqft: number, monthProgr
   };
 }
 
-export async function getDashboardData(role: UserRole, now = new Date()) {
+export async function getDashboardData(
+  role: UserRole,
+  period: DashboardPeriod = resolveDashboardPeriod(undefined),
+  now = new Date()
+) {
   const canSeeMoney = canViewProjectFinancials(role);
   const canSeeFinance = hasPermission(role, "finance:read") || hasPermission(role, "finance:admin");
   const canDispatch = canEnterProjects(role);
@@ -73,13 +255,14 @@ export async function getDashboardData(role: UserRole, now = new Date()) {
   const canSeePayouts = hasPermission(role, "payments:read");
   const canReviewExpenses = hasPermission(role, "finance:write") || hasPermission(role, "finance:admin");
 
-  const { monthStart, lastMonthStart, lastMonthCutoff, monthProgress } = comparisonWindows(now);
+  const { monthProgress } = comparisonWindows(now);
+  const windowStart = period.previous?.start ?? period.start;
   const weekAhead = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
 
   const [
-    completedRecently,
-    createdThisMonth,
-    createdLastMonth,
+    completedInWindow,
+    createdInPeriod,
+    createdInPrevious,
     activeProjects,
     unassignedProjects,
     dueThisWeek,
@@ -92,32 +275,17 @@ export async function getDashboardData(role: UserRole, now = new Date()) {
     cashAccounts,
   ] = await Promise.all([
     prisma.project.findMany({
-      where: {
-        deletedAt: null,
-        status: { in: [...COMPLETED_STATUSES] },
-        completedAt: { gte: lastMonthStart, lte: now },
-      },
-      select: {
-        completedAt: true,
-        sqft: true,
-        clientSqftRate: true,
-        lineItems: { select: { type: true, amount: true, fielderId: true } },
-        assignments: {
-          where: { status: { not: "cancelled" } },
-          select: {
-            id: true,
-            fielderId: true,
-            fielderSqftRate: true,
-            assignedSqft: true,
-            fielder: { select: { firstName: true, lastName: true, employmentType: true } },
-          },
-        },
-      },
+      where: completedBetween(windowStart, period.end),
+      select: COMPLETED_FINANCIALS_SELECT,
     }),
-    prisma.project.count({ where: { deletedAt: null, createdAt: { gte: monthStart } } }),
     prisma.project.count({
-      where: { deletedAt: null, createdAt: { gte: lastMonthStart, lte: lastMonthCutoff } },
+      where: { deletedAt: null, createdAt: { ...(period.start ? { gte: period.start } : {}), lte: period.end } },
     }),
+    period.previous
+      ? prisma.project.count({
+          where: { deletedAt: null, createdAt: { gte: period.previous.start, lte: period.previous.end } },
+        })
+      : Promise.resolve(0),
     prisma.project.findMany({
       where: { deletedAt: null, status: { in: ["assigned", "in_progress"] } },
       select: { sqft: true },
@@ -191,9 +359,14 @@ export async function getDashboardData(role: UserRole, now = new Date()) {
   const completedTrend: Trend = { current: 0, previous: 0 };
   const billedTrend: Trend = { current: 0, previous: 0 };
   const marginTrend: Trend = { current: 0, previous: 0 };
-  for (const project of completedRecently) {
+  for (const project of completedInWindow) {
     const completedAt = project.completedAt!;
-    const bucket = completedAt >= monthStart ? "current" : completedAt <= lastMonthCutoff ? "previous" : null;
+    const bucket =
+      !period.start || completedAt >= period.start
+        ? "current"
+        : period.previous && completedAt >= period.previous.start && completedAt <= period.previous.end
+          ? "previous"
+          : null;
     if (!bucket) continue;
     const financials = computeProjectFinancials(project);
     sqftTrend[bucket] += financials.sqft;
@@ -275,17 +448,17 @@ export async function getDashboardData(role: UserRole, now = new Date()) {
     );
   }
 
-  const breakEven = canSeeFinance ? await getBreakEvenProgress(now, sqftTrend.current, monthProgress) : null;
+  const breakEven =
+    canSeeFinance && period.isCurrentMonth ? await getBreakEvenProgress(now, sqftTrend.current, monthProgress) : null;
 
   return {
     canSeeMoney,
     canSeeFinance,
     canSeeInvoices,
-    monthLabel: monthStart.toLocaleDateString("en-US", { month: "long", timeZone: "UTC" }),
     trends: {
       sqft: sqftTrend,
       completed: completedTrend,
-      created: { current: createdThisMonth, previous: createdLastMonth } satisfies Trend,
+      created: { current: createdInPeriod, previous: createdInPrevious } satisfies Trend,
       billed: canSeeMoney ? billedTrend : null,
       margin: canSeeMoney ? marginTrend : null,
     },

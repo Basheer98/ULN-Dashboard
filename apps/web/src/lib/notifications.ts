@@ -9,6 +9,7 @@ function channelForType(type: string): string {
   if (type.startsWith("payment")) return "payments";
   if (type.startsWith("expense") || type.startsWith("mileage")) return "expenses";
   if (type.startsWith("job") || type === "assignment") return "jobs";
+  if (type.startsWith("task")) return "tasks";
   return "operations";
 }
 

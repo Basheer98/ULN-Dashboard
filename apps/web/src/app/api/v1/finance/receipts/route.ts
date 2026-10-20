@@ -7,7 +7,7 @@ import {
 import { prisma } from "@/lib/prisma";
 import { getRequestUser } from "@/lib/auth";
 import { handleApiError, jsonError, jsonOk } from "@/lib/api";
-import { requireFinanceRead } from "@/lib/finance-auth";
+import { assertCanLinkReceipt, requireFinanceRead } from "@/lib/finance-auth";
 import { logFinanceAudit } from "@/lib/finance-audit";
 import { saveFile, computeFileHash } from "@/lib/storage";
 import {
@@ -103,6 +103,8 @@ export async function POST(request: NextRequest) {
     const transactionId = formData.get("transactionId")?.toString() || null;
     const projectId = formData.get("projectId")?.toString() || null;
     const vendorId = formData.get("vendorId")?.toString() || null;
+
+    await assertCanLinkReceipt(user, { transactionId, projectId });
 
     const namingContext = await loadReceiptNamingContext(transactionId, projectId);
     const { displayName, relativePath } = prepareReceiptNames(namingContext, file.name);

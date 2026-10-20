@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { layout } from "../lib/layout";
+import { layout, tileStyle } from "../lib/layout";
 import { colors } from "../lib/theme";
 import { fonts } from "../lib/fonts";
 
@@ -13,7 +13,10 @@ export function MetricGrid({
       {items.map((item) => (
         <View key={item.label} style={styles.cell}>
           <View style={styles.card}>
-            <Text style={[styles.value, item.color ? { color: item.color } : null]} numberOfLines={1}>
+            <Text
+              style={[styles.value, item.color ? { color: item.color } : null]}
+              numberOfLines={1}
+            >
               {item.value}
             </Text>
             <Text style={styles.label} numberOfLines={2}>
@@ -39,25 +42,24 @@ const styles = StyleSheet.create({
     marginBottom: layout.gridGap,
   },
   card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: layout.borderRadius,
-    padding: 14,
-    minHeight: 76,
+    ...tileStyle,
+    minHeight: 84,
     justifyContent: "center",
+    padding: 14,
   },
   value: {
-    fontFamily: fonts.bold,
+    fontFamily: fonts.displayBold,
     fontSize: 22,
     lineHeight: 28,
     color: colors.foreground,
+    fontVariant: ["tabular-nums"],
   },
   label: {
-    fontFamily: fonts.medium,
+    fontFamily: fonts.mono,
     color: colors.mutedForeground,
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 11,
+    lineHeight: 15,
     marginTop: 4,
+    letterSpacing: 0.2,
   },
 });

@@ -185,6 +185,92 @@ export async function ensureProductionSchema(): Promise<{ ok: boolean; steps: st
       `CREATE INDEX IF NOT EXISTS "login_attempts_ip_address_created_at_idx" ON "login_attempts"("ip_address", "created_at")`
     );
 
+    await run(
+      "TaskStatus",
+      `DO $$ BEGIN CREATE TYPE "TaskStatus" AS ENUM ('todo', 'in_progress', 'done'); EXCEPTION WHEN duplicate_object THEN NULL; END $$`
+    );
+    await run(
+      "TaskPriority",
+      `DO $$ BEGIN CREATE TYPE "TaskPriority" AS ENUM ('normal', 'important', 'critical'); EXCEPTION WHEN duplicate_object THEN NULL; END $$`
+    );
+    await run(
+      "tasks",
+      `CREATE TABLE IF NOT EXISTS "tasks" (
+        "id" TEXT NOT NULL,
+        "title" TEXT NOT NULL,
+        "description" TEXT,
+        "status" "TaskStatus" NOT NULL DEFAULT 'todo',
+        "priority" "TaskPriority" NOT NULL DEFAULT 'normal',
+        "due_at" TIMESTAMP(3),
+        "created_by_id" TEXT NOT NULL,
+        "assignee_id" TEXT NOT NULL,
+        "project_id" TEXT,
+        "completed_at" TIMESTAMP(3),
+        "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT "tasks_pkey" PRIMARY KEY ("id")
+      )`
+    );
+    await run(
+      "tasks_assignee_status_idx",
+      `CREATE INDEX IF NOT EXISTS "tasks_assignee_id_status_idx" ON "tasks"("assignee_id", "status")`
+    );
+    await run(
+      "tasks_created_by_idx",
+      `CREATE INDEX IF NOT EXISTS "tasks_created_by_id_idx" ON "tasks"("created_by_id")`
+    );
+    await run(
+      "tasks_priority_idx",
+      `CREATE INDEX IF NOT EXISTS "tasks_priority_idx" ON "tasks"("priority")`
+    );
+    await run(
+      "tasks_project_idx",
+      `CREATE INDEX IF NOT EXISTS "tasks_project_id_idx" ON "tasks"("project_id")`
+    );
+    await run(
+      "tasks.deleted_at",
+      `ALTER TABLE "tasks" ADD COLUMN IF NOT EXISTS "deleted_at" TIMESTAMP(3)`
+    );
+    await run(
+      "tasks_deleted_at_idx",
+      `CREATE INDEX IF NOT EXISTS "tasks_deleted_at_idx" ON "tasks"("deleted_at")`
+    );
+    await run(
+      "TaskAuditAction",
+      `DO $$ BEGIN CREATE TYPE "TaskAuditAction" AS ENUM ('created', 'reassigned', 'status_changed', 'priority_changed', 'updated', 'deleted'); EXCEPTION WHEN duplicate_object THEN NULL; END $$`
+    );
+    await run(
+      "task_audit_events",
+      `CREATE TABLE IF NOT EXISTS "task_audit_events" (
+        "id" TEXT NOT NULL,
+        "task_id" TEXT NOT NULL,
+        "task_title" TEXT NOT NULL,
+        "action" "TaskAuditAction" NOT NULL,
+        "actor_id" TEXT NOT NULL,
+        "actor_email" TEXT NOT NULL,
+        "actor_name" TEXT,
+        "from_status" "TaskStatus",
+        "to_status" "TaskStatus",
+        "from_assignee_id" TEXT,
+        "to_assignee_id" TEXT,
+        "from_assignee_name" TEXT,
+        "to_assignee_name" TEXT,
+        "from_priority" "TaskPriority",
+        "to_priority" "TaskPriority",
+        "detail" TEXT,
+        "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT "task_audit_events_pkey" PRIMARY KEY ("id")
+      )`
+    );
+    await run(
+      "task_audit_events_task_created_idx",
+      `CREATE INDEX IF NOT EXISTS "task_audit_events_task_id_created_at_idx" ON "task_audit_events"("task_id", "created_at")`
+    );
+    await run(
+      "task_audit_events_actor_created_idx",
+      `CREATE INDEX IF NOT EXISTS "task_audit_events_actor_id_created_at_idx" ON "task_audit_events"("actor_id", "created_at")`
+    );
+
     // Enums — best-effort (PG 15+ IF NOT EXISTS)
     for (const [label, sql] of [
       ["enum.UserRole.coordinator", `ALTER TYPE "UserRole" ADD VALUE IF NOT EXISTS 'coordinator'`],
@@ -195,6 +281,8 @@ export async function ensureProductionSchema(): Promise<{ ok: boolean; steps: st
       ["enum.NotificationType.expense_approved", `ALTER TYPE "NotificationType" ADD VALUE IF NOT EXISTS 'expense_approved'`],
       ["enum.NotificationType.expense_rejected", `ALTER TYPE "NotificationType" ADD VALUE IF NOT EXISTS 'expense_rejected'`],
       ["enum.NotificationType.expense_reimbursed", `ALTER TYPE "NotificationType" ADD VALUE IF NOT EXISTS 'expense_reimbursed'`],
+      ["enum.NotificationType.task_assigned", `ALTER TYPE "NotificationType" ADD VALUE IF NOT EXISTS 'task_assigned'`],
+      ["enum.NotificationType.task_completed", `ALTER TYPE "NotificationType" ADD VALUE IF NOT EXISTS 'task_completed'`],
     ] as const) {
       try {
         await prisma.$executeRawUnsafe(sql);

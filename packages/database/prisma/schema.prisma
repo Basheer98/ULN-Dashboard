@@ -92,6 +92,9 @@ model User {
   notifications    Notification[]
   fielderPaymentEvents FielderPaymentEvent[]
   sessions         Session[]
+  tasksCreated     Task[]           @relation("TaskCreator")
+  tasksAssigned    Task[]           @relation("TaskAssignee")
+  taskAuditEvents  TaskAuditEvent[] @relation("TaskAuditActor")
 
   @@map("users")
 }
@@ -231,6 +234,7 @@ model Project {
   financeTransactions FinancialTransaction[]
   expenseAllocations ExpenseAllocation[]
   trips       TripProject[]
+  tasks       Task[]
 
   @@index([clientId, status])
   @@index([status, dueDate])
@@ -380,6 +384,85 @@ enum NotificationType {
   expense_approved
   expense_rejected
   expense_reimbursed
+  task_assigned
+  task_completed
+}
+
+enum TaskStatus {
+  todo
+  in_progress
+  done
+}
+
+enum TaskPriority {
+  normal
+  important
+  critical
+}
+
+enum TaskAuditAction {
+  created
+  reassigned
+  status_changed
+  priority_changed
+  updated
+  deleted
+}
+
+model Task {
+  id          String       @id @default(cuid())
+  title       String
+  description String?
+  status      TaskStatus   @default(todo)
+  priority    TaskPriority @default(normal)
+  dueAt       DateTime?    @map("due_at")
+  createdById String       @map("created_by_id")
+  createdBy   User         @relation("TaskCreator", fields: [createdById], references: [id])
+  assigneeId  String       @map("assignee_id")
+  assignee    User         @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  projectId   String?      @map("project_id")
+  project     Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  completedAt DateTime?    @map("completed_at")
+  deletedAt   DateTime?    @map("deleted_at")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  auditEvents TaskAuditEvent[]
+
+  @@index([assigneeId, status])
+  @@index([createdById])
+  @@index([priority])
+  @@index([projectId])
+  @@index([deletedAt])
+  @@map("tasks")
+}
+
+/// Immutable history — kept even after a task is soft-deleted.
+model TaskAuditEvent {
+  id               String          @id @default(cuid())
+  taskId           String          @map("task_id")
+  task             Task            @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  /// Snapshot so history remains readable after title edits / deletion.
+  taskTitle        String          @map("task_title")
+  action           TaskAuditAction
+  actorId          String          @map("actor_id")
+  actor            User            @relation("TaskAuditActor", fields: [actorId], references: [id])
+  actorEmail       String          @map("actor_email")
+  actorName        String?         @map("actor_name")
+  fromStatus       TaskStatus?     @map("from_status")
+  toStatus         TaskStatus?     @map("to_status")
+  fromAssigneeId   String?         @map("from_assignee_id")
+  toAssigneeId     String?         @map("to_assignee_id")
+  fromAssigneeName String?         @map("from_assignee_name")
+  toAssigneeName   String?         @map("to_assignee_name")
+  fromPriority     TaskPriority?   @map("from_priority")
+  toPriority       TaskPriority?   @map("to_priority")
+  detail           String?
+  createdAt        DateTime        @default(now()) @map("created_at")
+
+  @@index([taskId, createdAt])
+  @@index([actorId, createdAt])
+  @@map("task_audit_events")
 }
 
 model Notification {

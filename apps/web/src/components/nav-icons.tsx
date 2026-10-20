@@ -126,8 +126,20 @@ export function IconTeam(props: IconProps) {
   );
 }
 
+export function IconTasks(props: IconProps) {
+  return (
+    <NavIcon {...props}>
+      <rect x="3" y="4" width="6" height="16" rx="1.5" />
+      <rect x="11" y="4" width="6" height="16" rx="1.5" />
+      <rect x="19" y="4" width="2" height="16" rx="1" />
+      <path d="M5 8h2M5 12h2M13 8h2M13 12h2" />
+    </NavIcon>
+  );
+}
+
 export const NAV_ICONS: Record<string, (props: IconProps) => ReactElement> = {
   "/dashboard": IconDashboard,
+  "/tasks": IconTasks,
   "/projects": IconProjects,
   "/schedule": IconSchedule,
   "/clients": IconClients,

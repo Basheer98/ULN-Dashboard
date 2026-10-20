@@ -13,10 +13,11 @@ import { getToken } from "../../src/lib/auth";
 import { colors, getStatusColor } from "../../src/lib/theme";
 import { StatusBadge } from "../../src/components/status-badge";
 import { fonts } from "../../src/lib/fonts";
-import { layout, screenStyles } from "../../src/lib/layout";
+import { layout, screenStyles, tileStyle } from "../../src/lib/layout";
 import { getEcdLabel } from "../../src/lib/dates";
 import { openDirections } from "../../src/lib/maps";
 import { ProjectSearchBar } from "../../src/components/project-search-bar";
+import { ClockHeader } from "../../src/components/ClockHeader";
 
 interface Assignment {
   id: string;
@@ -88,7 +89,7 @@ export default function JobsScreen() {
   function renderHeader() {
     return (
       <View style={styles.headerSection}>
-        <Text style={styles.greeting}>My Jobs</Text>
+        <ClockHeader subtitle="Your assigned field jobs and pay." />
         <ProjectSearchBar placeholder="Search your assigned projects..." />
         <View style={styles.summaryRow}>
           <View style={styles.summaryCard}>
@@ -209,30 +210,41 @@ export default function JobsScreen() {
 const styles = StyleSheet.create({
   listContent: { paddingBottom: layout.screenPaddingBottom },
   headerSection: { paddingHorizontal: layout.screenPadding, paddingTop: 12, paddingBottom: 4 },
-  greeting: { fontFamily: fonts.bold, color: colors.foreground, fontSize: 22, lineHeight: 28, marginBottom: 12 },
-  summaryRow: { flexDirection: "row", gap: 8, marginBottom: 8 },
+  summaryRow: { flexDirection: "row", gap: layout.gridGap, marginTop: layout.gridGap, marginBottom: 8 },
   summaryCard: {
+    ...tileStyle,
     flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: layout.borderRadiusSm,
     padding: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
     alignItems: "flex-start",
     justifyContent: "center",
-    minHeight: 64,
+    minHeight: 72,
   },
-  summaryValue: { fontFamily: fonts.bold, color: colors.foreground, fontSize: 16, lineHeight: 20 },
-  summaryLabel: { fontFamily: fonts.regular, color: colors.mutedForeground, fontSize: 10, lineHeight: 14, marginTop: 4 },
-  empty: { fontFamily: fonts.regular, color: colors.mutedForeground, textAlign: "center", marginTop: 40, fontSize: 16, lineHeight: 22 },
+  summaryValue: {
+    fontFamily: fonts.bold,
+    color: colors.foreground,
+    fontSize: 16,
+    lineHeight: 20,
+    fontVariant: ["tabular-nums"],
+  },
+  summaryLabel: {
+    fontFamily: fonts.regular,
+    color: colors.mutedForeground,
+    fontSize: 10,
+    lineHeight: 14,
+    marginTop: 4,
+  },
+  empty: {
+    fontFamily: fonts.regular,
+    color: colors.mutedForeground,
+    textAlign: "center",
+    marginTop: 40,
+    fontSize: 16,
+    lineHeight: 22,
+  },
   card: {
-    backgroundColor: colors.surface,
+    ...tileStyle,
     marginHorizontal: layout.screenPadding,
-    marginBottom: 12,
-    borderRadius: layout.borderRadius,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
+    marginBottom: layout.gridGap,
   },
   cardHeader: {
     flexDirection: "row",

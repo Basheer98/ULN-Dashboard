@@ -333,6 +333,16 @@ export const ALLOWED_RECEIPT_MIMES = [
 
 export const MAX_RECEIPT_SIZE = 10 * 1024 * 1024;
 
+/** Project job-site photos (attachments are stored with type "photo"). */
+export const ALLOWED_ATTACHMENT_MIMES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/heic",
+];
+
+export const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
+
 export function calculateMileageReimbursement(miles: number, rate: number): number {
   return Math.round(miles * rate * 100) / 100;
 }

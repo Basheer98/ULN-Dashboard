@@ -108,20 +108,22 @@ export default async function ProjectsPage({
       />
       <main className="page-main space-y-6">
         <div className="page-toolbar">
-          <ProjectsFilter />
+          <div className="min-w-0 flex-1">
+            <ProjectsFilter />
+          </div>
           {canEnter && (
-            <div className="page-toolbar-actions">
+            <div className="page-toolbar-actions lg:flex-nowrap">
               {canWrite && (
                 <>
-                  <Link href="/projects/deleted" className="btn-secondary">
+                  <Link href="/projects/deleted" className="btn-secondary shrink-0">
                     Deleted
                   </Link>
-                  <Link href="/projects/import" className="btn-secondary">
+                  <Link href="/projects/import" className="btn-secondary shrink-0">
                     Import from Sheet
                   </Link>
                 </>
               )}
-              <Link href="/projects/new" className="btn-primary">
+              <Link href="/projects/new" className="btn-primary shrink-0">
                 New Project
               </Link>
             </div>

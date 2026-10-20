@@ -30,6 +30,55 @@ function monthsInRange(range: DateRange) {
   return buckets.slice(-12);
 }
 
+export async function getCompletedSqftByMonth(from: Date | null, to: Date) {
+  const projects = await prisma.project.findMany({
+    where: { deletedAt: null, status: { in: ["complete", "invoiced", "paid"] } },
+    select: { sqft: true, completedAt: true, createdAt: true },
+  });
+
+  return utcMonthlySeries(
+    projects.map((p) => ({ date: new Date(p.completedAt ?? p.createdAt), values: { sqft: toNumber(p.sqft) } })),
+    ["sqft"],
+    from,
+    to
+  );
+}
+
+const MAX_CHART_MONTHS = 60;
+
+/** Sums each field per UTC calendar month from `from` (or the earliest entry) through `to`. */
+export function utcMonthlySeries<K extends string>(
+  entries: { date: Date; values: Record<K, number> }[],
+  fields: K[],
+  from: Date | null,
+  to: Date
+): ({ month: string } & Record<K, number>)[] {
+  const utcKey = (date: Date) => date.getUTCFullYear() * 12 + date.getUTCMonth();
+  const totals = new Map<number, Record<K, number>>();
+  let earliest: Date | null = null;
+
+  for (const { date, values } of entries) {
+    if (date > to || (from && date < from)) continue;
+    if (!earliest || date < earliest) earliest = date;
+    const key = utcKey(date);
+    const bucket = totals.get(key) ?? ({} as Record<K, number>);
+    for (const field of fields) bucket[field] = (bucket[field] ?? 0) + values[field];
+    totals.set(key, bucket);
+  }
+
+  const last = utcKey(to);
+  const first = Math.max(utcKey(from ?? earliest ?? to), last - (MAX_CHART_MONTHS - 1));
+  const series: ({ month: string } & Record<K, number>)[] = [];
+  for (let key = first; key <= last; key++) {
+    const row = { month: `${MONTH_LABELS[key % 12]} ${String(Math.floor(key / 12)).slice(2)}` } as {
+      month: string;
+    } & Record<K, number>;
+    for (const field of fields) (row as Record<K, number>)[field] = Math.round(totals.get(key)?.[field] ?? 0);
+    series.push(row);
+  }
+  return series;
+}
+
 export interface DashboardAnalytics {
   totals: {
     totalSqft: number;

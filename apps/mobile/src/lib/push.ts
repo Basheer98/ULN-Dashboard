@@ -1,7 +1,9 @@
 import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
-import type { Router } from "expo-router";
+import type { useRouter } from "expo-router";
+
+type Router = ReturnType<typeof useRouter>;
 import { registerPushToken } from "./api";
 import { getToken } from "./auth";
 

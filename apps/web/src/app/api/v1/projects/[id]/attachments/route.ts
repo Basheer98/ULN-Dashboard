@@ -1,5 +1,9 @@
 import { NextRequest } from "next/server";
-import { hasPermission } from "@uln/shared";
+import {
+  ALLOWED_ATTACHMENT_MIMES,
+  MAX_ATTACHMENT_SIZE,
+  hasPermission,
+} from "@uln/shared";
 import { prisma } from "@/lib/prisma";
 import { getRequestUser } from "@/lib/auth";
 import { handleApiError, jsonError, jsonOk } from "@/lib/api";
@@ -50,11 +54,24 @@ export async function POST(
     }
 
     const formData = await request.formData();
-    const file = formData.get("file") as File | null;
-    if (!file) return jsonError("No file provided", 400);
+    const file = formData.get("file");
+    if (!(file instanceof File)) return jsonError("No file provided", 400);
+
+    if (!ALLOWED_ATTACHMENT_MIMES.includes(file.type)) {
+      return jsonError(
+        `Invalid file type. Allowed: ${ALLOWED_ATTACHMENT_MIMES.join(", ")}`,
+        400
+      );
+    }
+    if (file.size > MAX_ATTACHMENT_SIZE) {
+      return jsonError(
+        `File too large. Max size: ${MAX_ATTACHMENT_SIZE / 1024 / 1024}MB`,
+        400
+      );
+    }
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    const { fileKey, url } = await saveFile(buffer, file.name, file.type || "image/jpeg");
+    const { fileKey, url } = await saveFile(buffer, file.name, file.type);
 
     const attachment = await prisma.attachment.create({
       data: {
@@ -62,7 +79,7 @@ export async function POST(
         uploadedById: user.id,
         fileKey,
         fileName: file.name,
-        mimeType: file.type || "image/jpeg",
+        mimeType: file.type,
         size: buffer.length,
         type: "photo",
       },

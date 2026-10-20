@@ -24,6 +24,51 @@ async function main() {
     update: {},
   });
 
+  const officePasswordHash = await bcrypt.hash("Office@123", 12);
+  const officeUsers: Array<{
+    email: string;
+    role: UserRole;
+    firstName: string;
+    lastName: string;
+  }> = [
+    {
+      email: "dispatcher@urbanlinknetworks.com",
+      role: UserRole.dispatcher,
+      firstName: "Dana",
+      lastName: "Dispatcher",
+    },
+    {
+      email: "coordinator@urbanlinknetworks.com",
+      role: UserRole.coordinator,
+      firstName: "Casey",
+      lastName: "Coordinator",
+    },
+    {
+      email: "accountant@urbanlinknetworks.com",
+      role: UserRole.accountant,
+      firstName: "Alex",
+      lastName: "Accountant",
+    },
+  ];
+  for (const ou of officeUsers) {
+    await prisma.user.upsert({
+      where: { email: ou.email },
+      create: {
+        email: ou.email,
+        passwordHash: officePasswordHash,
+        role: ou.role,
+        firstName: ou.firstName,
+        lastName: ou.lastName,
+      },
+      update: {
+        role: ou.role,
+        firstName: ou.firstName,
+        lastName: ou.lastName,
+        isActive: true,
+      },
+    });
+  }
+
   let amdocs = await prisma.client.findFirst({ where: { name: "Amdocs" } });
   if (!amdocs) {
     amdocs = await prisma.client.create({
@@ -274,6 +319,7 @@ async function main() {
 
   console.log("Seed complete (idempotent — safe to re-run).");
   console.log(`Admin login: ${adminEmail} / ${adminPassword}`);
+  console.log("Office logins (dispatcher / coordinator / accountant): Office@123");
   console.log(`Fielder login: ${fielderEmail} / ${fielderPassword}`);
 }
 

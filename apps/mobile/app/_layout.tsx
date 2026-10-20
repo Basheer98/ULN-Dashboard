@@ -2,7 +2,7 @@ import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
-import { ThemeProvider, DarkTheme } from "@react-navigation/native";
+import { ThemeProvider, DarkTheme } from "expo-router/react-navigation";
 import {
   useFonts,
   Inter_400Regular,
@@ -10,6 +10,14 @@ import {
   Inter_600SemiBold,
   Inter_700Bold,
 } from "@expo-google-fonts/inter";
+import {
+  Sora_600SemiBold,
+  Sora_700Bold,
+} from "@expo-google-fonts/sora";
+import {
+  JetBrainsMono_500Medium,
+  JetBrainsMono_700Bold,
+} from "@expo-google-fonts/jetbrains-mono";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ErrorBoundary } from "../src/components/error-boundary";
 import { initSentry } from "../src/lib/sentry";
@@ -34,7 +42,7 @@ const stackScreenOptions = {
   headerStyle: { backgroundColor: colors.background },
   headerTintColor: colors.foreground,
   headerTitleStyle: {
-    fontFamily: fonts.semibold,
+    fontFamily: fonts.display,
     fontSize: 17,
     color: colors.foreground,
   },
@@ -53,6 +61,10 @@ export default function RootLayout() {
     Inter_500Medium,
     Inter_600SemiBold,
     Inter_700Bold,
+    Sora_600SemiBold,
+    Sora_700Bold,
+    JetBrainsMono_500Medium,
+    JetBrainsMono_700Bold,
   });
 
   useEffect(() => {

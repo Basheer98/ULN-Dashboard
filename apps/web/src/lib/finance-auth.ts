@@ -104,3 +104,26 @@ export async function assertCanAccessProjectFiles(
   });
   if (!assignment) throw new ApiError("Forbidden", 403);
 }
+
+/**
+ * Ensure a receipt may be linked to a transaction / project.
+ * Prevents fielders (and non-finance users) from attaching to others' expenses
+ * and reading those rows back in the upload response.
+ */
+export async function assertCanLinkReceipt(
+  user: SessionUser,
+  opts: { transactionId?: string | null; projectId?: string | null }
+): Promise<void> {
+  if (opts.transactionId) {
+    const tx = await prisma.financialTransaction.findFirst({
+      where: { id: opts.transactionId, deletedAt: null },
+      select: { fielderId: true },
+    });
+    if (!tx) throw new ApiError("Transaction not found", 404);
+    assertCanViewTransaction(user, tx.fielderId);
+  }
+
+  if (opts.projectId && user.role === "fielder") {
+    await assertCanAccessProjectFiles(user, opts.projectId);
+  }
+}

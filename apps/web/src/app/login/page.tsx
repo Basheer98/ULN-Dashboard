@@ -52,12 +52,12 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-6 sm:p-8">
+      <div className="bento-tile w-full max-w-md p-6 sm:p-8">
         <div className="mb-8">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">
+          <p className="font-tech text-[11px] font-semibold uppercase tracking-[0.22em] text-accent">
             ULN
           </p>
-          <h1 className="mt-2 text-2xl font-semibold text-foreground">
+          <h1 className="font-display mt-2 text-2xl font-semibold text-foreground">
             Urbanlink Networks
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">Operations Dashboard</p>

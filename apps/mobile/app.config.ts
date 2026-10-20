@@ -8,12 +8,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   orientation: "portrait",
   icon: "./assets/icon.png",
   userInterfaceStyle: "dark",
-  backgroundColor: "#09090b",
-  splash: {
-    image: "./assets/splash-icon.png",
-    resizeMode: "contain",
-    backgroundColor: "#09090b",
-  },
+  backgroundColor: "#06080F",
   scheme: "uln-field",
   ios: {
     supportsTablet: true,
@@ -34,7 +29,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     versionCode: 1,
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
-      backgroundColor: "#09090b",
+      backgroundColor: "#06080F",
     },
     permissions: [
       "android.permission.CAMERA",
@@ -46,6 +41,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     "expo-router",
+    [
+      "expo-splash-screen",
+      {
+        image: "./assets/icon.png",
+        resizeMode: "contain",
+        imageWidth: 220,
+        backgroundColor: "#06080F",
+      },
+    ],
     "expo-secure-store",
     [
       "expo-local-authentication",

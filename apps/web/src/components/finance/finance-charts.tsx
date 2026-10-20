@@ -11,15 +11,15 @@ import {
 } from "recharts";
 import { formatCurrency } from "@uln/shared";
 
-const AXIS = "#71717a";
-const GRID = "#27272a";
+const AXIS = "#5c6678";
+const GRID = "#1e2633";
 const ACCENT = "#2dd4bf";
 
 const tooltipStyle = {
-  backgroundColor: "#1c1c1f",
-  border: "1px solid #27272a",
-  borderRadius: 8,
-  color: "#fafafa",
+  backgroundColor: "#121821",
+  border: "1px solid #1e2633",
+  borderRadius: 16,
+  color: "#e8edf5",
   fontSize: 12,
 } as const;
 

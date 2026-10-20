@@ -1,21 +1,24 @@
-/** ULN design tokens — matches packages/shared/src/theme.ts */
+/**
+ * ULN design tokens — keep in sync with packages/shared/src/theme.ts
+ * (mirrored here so Metro does not need to bundle the shared package).
+ */
 export const colors = {
-  background: "#09090b",
-  foreground: "#fafafa",
-  muted: "#a1a1aa",
-  mutedForeground: "#71717a",
-  surface: "#111113",
-  surfaceElevated: "#1c1c1f",
-  surfaceHover: "#232326",
-  border: "#27272a",
-  borderSubtle: "#1f1f23",
-  accent: "#2dd4bf",
-  accentHover: "#14b8a6",
-  accentForeground: "#042f2e",
-  danger: "#f87171",
-  success: "#34d399",
-  warning: "#fbbf24",
-  info: "#60a5fa",
+  background: "#06080F",
+  foreground: "#E8EDF5",
+  muted: "#8B97A8",
+  mutedForeground: "#5C6678",
+  surface: "#0C1018",
+  surfaceElevated: "#121821",
+  surfaceHover: "#181F2B",
+  border: "#1E2633",
+  borderSubtle: "#141A24",
+  accent: "#2DD4BF",
+  accentHover: "#14B8A6",
+  accentForeground: "#042F2E",
+  danger: "#F87171",
+  success: "#34D399",
+  warning: "#FBBF24",
+  info: "#60A5FA",
 } as const;
 
 export function getStatusColor(status: string): string {

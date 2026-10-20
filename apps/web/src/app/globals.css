@@ -1,23 +1,38 @@
 @import "tailwindcss";
 
+/* Deep matte charcoal-navy — keep in sync with packages/shared/src/theme.ts */
 @theme {
-  --color-background: #09090b;
-  --color-foreground: #fafafa;
-  --color-muted: #a1a1aa;
-  --color-muted-foreground: #71717a;
-  --color-surface: #111113;
-  --color-surface-elevated: #1c1c1f;
-  --color-surface-hover: #232326;
-  --color-border: #27272a;
-  --color-border-subtle: #1f1f23;
+  --color-background: #06080f;
+  --color-foreground: #e8edf5;
+  --color-muted: #8b97a8;
+  --color-muted-foreground: #5c6678;
+  --color-surface: #0c1018;
+  --color-surface-elevated: #121821;
+  --color-surface-hover: #181f2b;
+  --color-border: #1e2633;
+  --color-border-subtle: #141a24;
   --color-accent: #2dd4bf;
   --color-accent-hover: #14b8a6;
-  --color-accent-muted: #134e4a;
+  --color-accent-muted: #0a2e2a;
   --color-accent-foreground: #042f2e;
   --color-danger: #f87171;
   --color-success: #34d399;
   --color-warning: #fbbf24;
   --color-info: #60a5fa;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-sora), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --grid-gap: 16px;
+  --grid-gap-sm: 12px;
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.025) inset, 0 10px 28px rgba(0, 0, 0, 0.55);
+  --shadow-card-hover: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 14px 32px rgba(0, 0, 0, 0.6);
+  --shadow-inset: inset 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 
 html {
@@ -41,13 +56,57 @@ html {
 
 @layer base {
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background font-sans text-foreground antialiased;
+    /* Near-flat matte — no wash / glow that lightens the panel */
+    background-color: #06080f;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
   }
 
   input:not([type="checkbox"]):not([type="radio"]),
   select,
   textarea {
-    @apply w-full max-w-full rounded-lg border border-border bg-surface-elevated px-3 py-2.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-accent focus:ring-2 focus:ring-accent/20 sm:py-2;
+    @apply w-full max-w-full border border-border bg-surface-elevated px-3 py-2.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-accent focus:ring-2 focus:ring-accent/20 sm:py-2;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-inset);
+  }
+
+  /* Custom chevron — native arrow sits off-center with our padding/dark theme */
+  select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 24 24'%3E%3Cpath stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1rem 1rem;
+    padding-right: 2.5rem;
+  }
+
+  select:disabled {
+    opacity: 0.55;
+  }
+
+  /* Keep calendar / spinner icons from colliding with text */
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"] {
+    color-scheme: dark;
+    min-height: 2.625rem;
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    opacity: 0.7;
+    cursor: pointer;
+    margin-left: 0.25rem;
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 5.5rem;
   }
 
   input[type="checkbox"],
@@ -69,27 +128,64 @@ html {
 
 @layer components {
   .card {
-    @apply rounded-xl border border-border bg-surface p-4 sm:p-6;
+    @apply border border-border bg-surface p-4 sm:p-5;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
   }
 
   .card-elevated {
-    @apply rounded-xl border border-border bg-surface-elevated p-4 sm:p-6;
+    @apply border border-border bg-surface-elevated p-4 sm:p-5;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+  }
+
+  .bento {
+    display: grid;
+    gap: var(--grid-gap-sm);
+  }
+
+  @media (min-width: 640px) {
+    .bento {
+      gap: var(--grid-gap);
+    }
+  }
+
+  .bento-tile {
+    @apply flex h-full min-h-0 flex-col border border-border bg-surface p-4 sm:p-5;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+  }
+
+  .bento-tile:hover {
+    box-shadow: var(--shadow-card-hover);
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground transition hover:bg-accent-hover sm:py-2;
+    @apply inline-flex items-center justify-center bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground transition hover:bg-accent-hover sm:py-2;
+    border-radius: var(--radius-md);
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center rounded-lg border border-border bg-surface-elevated px-4 py-2.5 text-sm font-medium text-foreground transition hover:bg-surface-hover sm:py-2;
+    @apply inline-flex items-center justify-center border border-border bg-surface-elevated px-4 py-2.5 text-sm font-medium text-foreground transition hover:bg-surface-hover sm:py-2;
+    border-radius: var(--radius-md);
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium text-muted transition hover:bg-surface-hover hover:text-foreground;
+    @apply inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-muted transition hover:bg-surface-hover hover:text-foreground;
+    border-radius: var(--radius-md);
   }
 
   .label {
     @apply mb-1.5 block text-sm font-medium text-muted;
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-tech {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
   }
 
   .link {
@@ -105,11 +201,18 @@ html {
   }
 
   .page-toolbar-actions {
-    @apply flex flex-wrap gap-2;
+    /* Right-align so wrapped primary actions stay flush with the toolbar edge */
+    @apply flex shrink-0 flex-wrap items-center justify-end gap-2;
   }
 
   .stat-card {
-    @apply rounded-xl border border-border bg-surface p-4 transition hover:border-accent/30 hover:bg-surface-elevated sm:p-6;
+    @apply flex h-full min-h-[6.5rem] flex-col border border-border bg-surface p-4 transition hover:border-accent/25 hover:bg-surface-elevated sm:p-5;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+  }
+
+  .stat-card:hover {
+    box-shadow: var(--shadow-card-hover);
   }
 
   .table-scroll {
@@ -159,7 +262,10 @@ html {
   }
 
   .badge {
-    @apply inline-flex rounded-md px-2 py-0.5 text-xs font-medium;
+    @apply inline-flex px-2 py-0.5 text-xs font-medium;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    letter-spacing: 0.02em;
   }
 
   .badge-neutral {
@@ -184,5 +290,12 @@ html {
 
   .badge-accent {
     @apply bg-accent/15 text-accent;
+  }
+
+  .clock-display {
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+    line-height: 1;
   }
 }

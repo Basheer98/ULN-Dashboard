@@ -33,8 +33,9 @@ describe("canAccessRoute", () => {
     expect(canAccessRoute("fielder", "/dashboard")).toBe(true);
   });
 
-  it("limits coordinator to dashboard and project entry", () => {
+  it("limits coordinator to dashboard, tasks, and project entry", () => {
     expect(canAccessRoute("coordinator", "/dashboard")).toBe(true);
+    expect(canAccessRoute("coordinator", "/tasks")).toBe(true);
     expect(canAccessRoute("coordinator", "/projects")).toBe(true);
     expect(canAccessRoute("coordinator", "/projects/new")).toBe(true);
     expect(canAccessRoute("coordinator", "/projects/abc123")).toBe(true);

@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
 import {
+  ALLOWED_ATTACHMENT_MIMES,
+  ALLOWED_RECEIPT_MIMES,
+  MAX_ATTACHMENT_SIZE,
+  MAX_RECEIPT_SIZE,
   calculateMileageReimbursement,
   calculateMilesFromOdometer,
   calculateInvoiceBalance,
@@ -180,5 +184,19 @@ describe("operations cost", () => {
     expect(result.costPerSqft).toBeNull();
     expect(result.breakEvenSqftPerMonth).toBeNull();
     expect(result.netProfit).toBe(-1000);
+  });
+});
+
+describe("upload allowlists", () => {
+  it("keeps attachment photos to images only", () => {
+    expect(ALLOWED_ATTACHMENT_MIMES).toEqual([
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/heic",
+    ]);
+    expect(ALLOWED_ATTACHMENT_MIMES).not.toContain("application/pdf");
+    expect(ALLOWED_RECEIPT_MIMES).toContain("application/pdf");
+    expect(MAX_ATTACHMENT_SIZE).toBe(MAX_RECEIPT_SIZE);
   });
 });

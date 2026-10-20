@@ -11,7 +11,7 @@ function tabIcon(name: keyof typeof Ionicons.glyphMap, focused: boolean) {
     <Ionicons
       name={name}
       size={22}
-      color={focused ? colors.foreground : colors.mutedForeground}
+      color={focused ? colors.accent : colors.mutedForeground}
     />
   );
 }
@@ -38,7 +38,7 @@ export default function TabsLayout() {
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.foreground,
         headerTitleStyle: {
-          fontFamily: fonts.semibold,
+          fontFamily: fonts.display,
           fontSize: 17,
           color: colors.foreground,
         },
@@ -50,7 +50,7 @@ export default function TabsLayout() {
           paddingTop: 6,
           paddingBottom: Platform.OS === "ios" ? 24 : 8,
         },
-        tabBarActiveTintColor: colors.foreground,
+        tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.mutedForeground,
         tabBarLabelStyle: {
           fontFamily: fonts.medium,

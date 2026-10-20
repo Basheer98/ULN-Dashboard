@@ -16,13 +16,13 @@ import {
   YAxis,
 } from "recharts";
 
-const AXIS = "#71717a";
-const GRID = "#27272a";
+const AXIS = "#5c6678";
+const GRID = "#1e2633";
 const ACCENT = "#2dd4bf";
 const SERIES = ["#2dd4bf", "#60a5fa", "#fbbf24", "#f87171", "#a78bfa", "#34d399", "#f472b6", "#38bdf8"];
 
 const STATUS_COLORS: Record<string, string> = {
-  Draft: "#71717a",
+  Draft: "#5c6678",
   Assigned: "#60a5fa",
   "In Progress": "#fbbf24",
   Complete: "#34d399",
@@ -36,10 +36,10 @@ function compact(value: number): string {
 }
 
 const tooltipStyle = {
-  backgroundColor: "#1c1c1f",
-  border: "1px solid #27272a",
-  borderRadius: 8,
-  color: "#fafafa",
+  backgroundColor: "#121821",
+  border: "1px solid #1e2633",
+  borderRadius: 16,
+  color: "#e8edf5",
   fontSize: 12,
 } as const;
 
@@ -55,12 +55,12 @@ export function ChartCard({
   className?: string;
 }) {
   return (
-    <div className={`card min-w-0 overflow-hidden ${className}`}>
+    <div className={`bento-tile min-w-0 overflow-hidden ${className}`}>
       <div className="mb-4">
         <h3 className="text-sm font-semibold text-foreground">{title}</h3>
         {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
       </div>
-      <div className="min-w-0 w-full overflow-x-auto">
+      <div className="min-w-0 w-full flex-1 overflow-x-auto">
         {children}
       </div>
     </div>
@@ -119,7 +119,7 @@ export function FinanceBarChart({
           cursor={{ fill: "rgba(255,255,255,0.04)" }}
           formatter={(v, name) => [`$${Number(v).toLocaleString()}`, name as string]}
         />
-        <Legend wrapperStyle={{ fontSize: 12, color: AXIS }} />
+        <Legend wrapperStyle={{ fontSize: 12, color: AXIS }} itemSorter={null} />
         <Bar dataKey="revenue" name="Revenue" fill="#2dd4bf" radius={[4, 4, 0, 0]} />
         <Bar dataKey="payout" name="Fielder Pay" fill="#60a5fa" radius={[4, 4, 0, 0]} />
         <Bar dataKey="margin" name="Margin" fill="#a78bfa" radius={[4, 4, 0, 0]} />
