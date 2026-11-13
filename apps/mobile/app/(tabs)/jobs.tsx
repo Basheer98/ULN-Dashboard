@@ -133,7 +133,7 @@ export default function JobsScreen() {
         ListEmptyComponent={
           !loading ? (
             <Text style={styles.empty}>No jobs assigned yet.</Text>
-          ) : null
+          ) : undefined
         }
         renderItem={({ item }) => {
           const statusColor = getStatusColor(item.status);

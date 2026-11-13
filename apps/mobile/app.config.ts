@@ -6,7 +6,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   slug: "uln-field",
   version: "1.0.0",
   orientation: "portrait",
-  icon: "./assets/icon.png",
+  icon: "./assets/urbanlink-icon.png",
   userInterfaceStyle: "dark",
   backgroundColor: "#06080F",
   scheme: "uln-field",
@@ -28,8 +28,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: "com.urbanlinknetworks.field",
     versionCode: 1,
     adaptiveIcon: {
-      foregroundImage: "./assets/adaptive-icon.png",
-      backgroundColor: "#06080F",
+      foregroundImage: "./assets/urbanlink-icon.png",
+      backgroundColor: "#ffffff",
     },
     permissions: [
       "android.permission.CAMERA",
@@ -80,7 +80,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     apiUrl: process.env.EXPO_PUBLIC_API_URL,
     eas: {
       // Required for production Expo push tokens. Set via `eas init` or EAS_PROJECT_ID.
-      projectId: process.env.EAS_PROJECT_ID,
+      projectId: process.env.EAS_PROJECT_ID ?? "76371705-cee6-45a0-949c-c61e9e5361e8",
     },
   },
   // Privacy policy URL for store listings (update when live)

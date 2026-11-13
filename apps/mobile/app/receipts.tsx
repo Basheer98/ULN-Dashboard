@@ -90,7 +90,7 @@ export default function ReceiptGalleryScreen() {
         ListEmptyComponent={
           !loading ? (
             <Text style={styles.empty}>No receipts uploaded yet.</Text>
-          ) : null
+          ) : undefined
         }
         renderSectionHeader={({ section }) => (
           <View style={styles.sectionHeader}>
