@@ -5,7 +5,7 @@ import {
   hasPermission,
 } from "@uln/shared";
 import { getRequestUser } from "@/lib/auth";
-import { handleApiError, jsonError, jsonOk } from "@/lib/api";
+import { ApiError, handleApiError, jsonError, jsonOk } from "@/lib/api";
 import { scanReceiptImage } from "@/lib/receipt-ocr";
 import { suggestExpenseFields } from "@/lib/expense-smart-service";
 import { prisma } from "@/lib/prisma";
@@ -65,10 +65,20 @@ export async function POST(request: NextRequest) {
       loadReceiptNamingContext(null, projectId),
     ]);
     const { displayName, relativePath } = prepareReceiptNames(namingContext, file.name);
-    const stored = await saveFile(buffer, file.name, file.type, {
-      relativePath,
-      displayName,
-    });
+    let stored;
+    try {
+      stored = await saveFile(buffer, file.name, file.type, {
+        relativePath,
+        displayName,
+      });
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : "unknown storage error";
+      console.error("Receipt storage failed:", detail);
+      throw new ApiError(
+        "Receipt could not be saved because storage is temporarily unavailable. Please try again or contact support.",
+        503
+      );
+    }
 
     const receipt = await prisma.receipt.create({
       data: {
