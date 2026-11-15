@@ -60,7 +60,7 @@ export async function assignFielderToProject(
   }
 
   await notifyFielderAssignment(
-    fielder.user?.pushToken,
+    data.fielderId,
     project.projectNumber,
     project.title,
     assignment.id

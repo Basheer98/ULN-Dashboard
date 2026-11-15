@@ -11,18 +11,26 @@ export async function getFielderPushToken(fielderId: string | null | undefined) 
 }
 
 export async function notifyFielderAssignment(
-  pushToken: string | null | undefined,
+  fielderId: string,
   projectNumber: string,
   title: string,
   assignmentId: string
 ) {
-  if (!pushToken) return;
-  await sendPushNotification(
-    pushToken,
-    "New Job Assigned",
-    `${projectNumber}: ${title}`,
-    { type: "assignment", projectNumber, assignmentId, channelId: "jobs" }
-  );
+  await notifyFielderInApp(fielderId, {
+    type: "job_assigned",
+    title: "New Job Assigned",
+    body: `${projectNumber}: ${title}`,
+    href: `/jobs/${assignmentId}`,
+    entityType: "assignment",
+    entityId: assignmentId,
+    metadata: { projectNumber, assignmentId },
+    pushData: {
+      type: "assignment",
+      projectNumber,
+      assignmentId,
+      channelId: "jobs",
+    },
+  });
 }
 
 export async function notifyFielderById(

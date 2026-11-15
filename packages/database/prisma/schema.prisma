@@ -374,6 +374,7 @@ model ActivityLog {
 }
 
 enum NotificationType {
+  job_assigned
   job_started
   job_completed
   expense_submitted

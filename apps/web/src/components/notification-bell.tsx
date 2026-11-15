@@ -28,6 +28,8 @@ function timeAgo(iso: string) {
 
 function typeIcon(type: string) {
   switch (type) {
+    case "job_assigned":
+      return "＋";
     case "job_started":
       return "▶";
     case "job_completed":
