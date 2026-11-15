@@ -93,8 +93,10 @@ class GoogleDriveStorageProvider implements StorageProvider {
   private async getDrive() {
     if (this.drive) return this.drive;
     const { google } = await import("googleapis");
+    // The receipt root is an existing Shared Drive folder, not app-selected via Picker.
+    // Access stays limited to files shared with this dedicated service account.
     const auth = await createGoogleJwtAuth([
-      "https://www.googleapis.com/auth/drive.file",
+      "https://www.googleapis.com/auth/drive",
     ]);
     this.drive = google.drive({ version: "v3", auth });
     return this.drive;
