@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "354293351571",
+    "project_id": "uln-field",
+    "storage_bucket": "uln-field.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:354293351571:android:786e939c85e8992ebe3966",
+        "android_client_info": {
+          "package_name": "com.urbanlinknetworks.field"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDFy4wr0eu1lHfkxYLg6gz_inNsdU4_i7E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

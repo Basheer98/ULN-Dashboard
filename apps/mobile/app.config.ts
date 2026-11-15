@@ -26,6 +26,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: "com.urbanlinknetworks.field",
+    googleServicesFile: "./google-services.json",
     versionCode: 1,
     adaptiveIcon: {
       foregroundImage: "./assets/urbanlink-icon.png",
