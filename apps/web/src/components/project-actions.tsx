@@ -49,7 +49,6 @@ export function ProjectActions({
   const [error, setError] = useState("");
   const [selectedFielder, setSelectedFielder] = useState("");
   const [fielderRate, setFielderRate] = useState("");
-  const [assignedSqft, setAssignedSqft] = useState("");
 
   async function assignFielder(e: React.FormEvent) {
     e.preventDefault();
@@ -64,8 +63,6 @@ export function ProjectActions({
       const fielder = fielders.find((f) => f.id === selectedFielder);
       body.fielderSqftRate = fielderRate || fielder?.defaultSqftRate || 0;
     }
-    if (assignedSqft) body.assignedSqft = Number(assignedSqft);
-
     const res = await fetch(`/api/v1/projects/${project.id}/assignments`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -84,7 +81,6 @@ export function ProjectActions({
     setLoading(false);
     setSelectedFielder("");
     setFielderRate("");
-    setAssignedSqft("");
   }
 
   async function updateStatus(status: string) {
@@ -206,15 +202,12 @@ export function ProjectActions({
               className="w-full"
             />
           )}
-          <input
-            value={assignedSqft}
-            onChange={(e) => setAssignedSqft(e.target.value)}
-            type="number"
-            step="1"
-            min="0"
-            placeholder={`Assigned SQFT${project.assignments.length === 0 ? " (defaults to full project)" : " (required for split)"}`}
-            className="w-full"
-          />
+          <p className="text-xs text-muted-foreground">
+            Project SQFT is split equally across assigned fielders.
+            {project.assignments.length > 0
+              ? ` Adding this fielder will split SQFT ${project.assignments.length + 1} ways.`
+              : " The first fielder gets the full project SQFT."}
+          </p>
           <button type="submit" disabled={loading || !selectedFielder} className="btn-primary w-full">
             Assign to Project
           </button>

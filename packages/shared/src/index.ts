@@ -150,6 +150,15 @@ export function calculateClientTotal(
   return { sqftAmount, lineItemsTotal, total: sqftAmount + lineItemsTotal };
 }
 
+/** Split project SQFT equally. Remainder hundredths go to the first fielders so the parts sum to the total. */
+export function splitSqftEqually(totalSqft: number, count: number): number[] {
+  if (count <= 0) return [];
+  const totalHundredths = Math.round(Math.max(0, totalSqft) * 100);
+  const base = Math.floor(totalHundredths / count);
+  const remainder = totalHundredths - base * count;
+  return Array.from({ length: count }, (_, i) => (base + (i < remainder ? 1 : 0)) / 100);
+}
+
 export function calculateFielderTotal(
   sqft: number,
   fielderSqftRate: number,

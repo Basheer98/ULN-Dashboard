@@ -12,6 +12,9 @@ import type { NextRequest } from "next/server";
 export const activeProjectWhere = { deletedAt: null } as const;
 
 export async function getProjectFinancials(projectId: string) {
+  const { rebalanceProjectAssignedSqft } = await import("./assignments");
+  await rebalanceProjectAssignedSqft(projectId);
+
   const project = await prisma.project.findFirst({
     where: { id: projectId, deletedAt: null },
     include: {

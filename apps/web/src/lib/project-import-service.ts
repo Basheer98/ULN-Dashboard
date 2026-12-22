@@ -7,6 +7,7 @@ import {
 } from "@uln/shared";
 import { prisma } from "./prisma";
 import { resolveRatesForProject, resolveFielderRateForAssignment } from "./rates";
+import { rebalanceProjectAssignedSqft } from "./assignments";
 
 export interface ImportPreviewOptions {
   text: string;
@@ -374,6 +375,19 @@ export async function executeTrackerImport(
               });
             }
           }
+        }
+
+        const projectId =
+          row.action === "create"
+            ? (
+                await tx.project.findFirst({
+                  where: { projectNumber: row.projectNumber },
+                  select: { id: true },
+                })
+              )?.id
+            : row.existingProjectId;
+        if (projectId) {
+          await rebalanceProjectAssignedSqft(projectId, tx);
         }
       });
 

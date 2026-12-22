@@ -25,7 +25,8 @@ export default function AssignFielderScreen() {
   const [state, setState] = useState("");
   const [fielderId, setFielderId] = useState<string | null>(null);
   const [fielderSqftRate, setFielderSqftRate] = useState("0.015");
-  const [assignedSqft, setAssignedSqft] = useState("");
+  const [projectSqft, setProjectSqft] = useState<number | null>(null);
+  const [assignmentCount, setAssignmentCount] = useState(0);
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -39,12 +40,18 @@ export default function AssignFielderScreen() {
       setCanSeeMoney(canViewProjectFinancials(user?.role));
       try {
         const [project, fielderList] = await Promise.all([
-          apiRequest<{ clientId: string; state: string | null; sqft: number }>(`/projects/${id}`, { token }),
+          apiRequest<{
+            clientId: string;
+            state: string | null;
+            sqft: number;
+            assignments?: unknown[];
+          }>(`/projects/${id}`, { token }),
           loadFielders(token),
         ]);
         setClientId(project.clientId);
         setState(project.state ?? "");
-        setAssignedSqft(String(project.sqft));
+        setProjectSqft(project.sqft);
+        setAssignmentCount(project.assignments?.length ?? 0);
         setFielders(fielderList.filter((f) => f.isActive));
       } finally {
         setLoading(false);
@@ -78,7 +85,6 @@ export default function AssignFielderScreen() {
     try {
       const body: Record<string, unknown> = {
         fielderId,
-        assignedSqft: assignedSqft ? parseFloat(assignedSqft) : undefined,
         notes: notes || undefined,
       };
       if (canSeeMoney) {
@@ -117,7 +123,11 @@ export default function AssignFielderScreen() {
       {canSeeMoney ? (
         <FormField label="Fielder rate ($/SQFT)" value={fielderSqftRate} onChangeText={setFielderSqftRate} keyboardType="decimal-pad" />
       ) : null}
-      <FormField label="Assigned SQFT" value={assignedSqft} onChangeText={setAssignedSqft} keyboardType="decimal-pad" />
+      <Text style={{ color: colors.mutedForeground, fontFamily: fonts.regular, fontSize: 13, marginBottom: 12 }}>
+        {assignmentCount > 0
+          ? `SQFT is split equally. Adding this fielder will split ${projectSqft ?? "project"} SQFT ${assignmentCount + 1} ways.`
+          : `This fielder gets the full ${projectSqft ?? "project"} SQFT.`}
+      </Text>
       <FormField label="Notes" value={notes} onChangeText={setNotes} multiline />
 
       <TouchableOpacity style={styles.submit} onPress={handleSubmit} disabled={submitting}>

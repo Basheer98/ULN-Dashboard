@@ -56,6 +56,9 @@ export async function createInvoiceFromProject(projectId: string) {
 }
 
 export async function createPaymentsFromProject(projectId: string) {
+  const { rebalanceProjectAssignedSqft } = await import("./assignments");
+  await rebalanceProjectAssignedSqft(projectId);
+
   const project = await prisma.project.findFirst({
     where: { id: projectId, deletedAt: null },
     include: {

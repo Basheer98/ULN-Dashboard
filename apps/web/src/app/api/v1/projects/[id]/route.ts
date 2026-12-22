@@ -15,6 +15,7 @@ import {
   softDeleteProject,
   stripProjectMoney,
 } from "@/lib/projects";
+import { rebalanceProjectAssignedSqft } from "@/lib/assignments";
 import { logActivity } from "@/lib/activity-log";
 import { z } from "zod";
 
@@ -74,6 +75,8 @@ export async function GET(
     const user = requirePermission(await getRequestUser(request), "projects:read");
     const { id } = await params;
     const canSeeMoney = canViewProjectFinancials(user.role);
+
+    await rebalanceProjectAssignedSqft(id);
 
     const project = await prisma.project.findFirst({
       where: { id, deletedAt: null },
@@ -160,9 +163,17 @@ export async function PATCH(
 
     const before = snapshot(existing as unknown as Record<string, unknown>);
 
-    const project = await prisma.project.update({
+    await prisma.project.update({
       where: { id },
       data,
+    });
+
+    if (parsed.data.sqft !== undefined) {
+      await rebalanceProjectAssignedSqft(id);
+    }
+
+    const project = await prisma.project.findFirstOrThrow({
+      where: { id },
       include: { client: true, assignments: true, lineItems: true },
     });
 

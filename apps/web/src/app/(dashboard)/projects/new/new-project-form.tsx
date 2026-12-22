@@ -42,7 +42,6 @@ export default function NewProjectPage({
   const [rateSource, setRateSource] = useState("Company default");
   const [fielderId, setFielderId] = useState("");
   const [fielderSqftRate, setFielderSqftRate] = useState("");
-  const [assignedSqft, setAssignedSqft] = useState("");
   const [fielderRateSource, setFielderRateSource] = useState("");
   const [sqft, setSqft] = useState("");
   const [buriedSqft, setBuriedSqft] = useState("");
@@ -158,7 +157,6 @@ export default function NewProjectPage({
     if (fielderId) {
       const assignment: Record<string, unknown> = {
         fielderId,
-        ...(assignedSqft ? { assignedSqft: Number(assignedSqft) } : {}),
       };
       if (canSeeMoney) {
         assignment.fielderSqftRate = fielderSqftRate || 0;
@@ -383,21 +381,9 @@ export default function NewProjectPage({
                       )}
                     </div>
                   ) : null}
-                  <div>
-                    <label className="label">Assigned SQFT</label>
-                    <input
-                      value={assignedSqft}
-                      onChange={(e) => setAssignedSqft(e.target.value)}
-                      type="number"
-                      step="1"
-                      min="0"
-                      placeholder={sqft ? `Defaults to ${sqft} SQFT` : "Defaults to full project SQFT"}
-                      className="w-full"
-                    />
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Leave blank to assign the full project SQFT to this fielder.
-                    </p>
-                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    The assigned fielder gets the full project SQFT. Adding another fielder later splits SQFT equally.
+                  </p>
                 </>
               )}
             </div>

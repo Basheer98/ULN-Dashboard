@@ -6,6 +6,7 @@ import { serializeProject } from "@/lib/projects";
 import { getFielderStatement } from "@/lib/statement";
 import { buildWeeklyEarnings } from "@/lib/fielder-earnings";
 import { toNumber } from "@uln/shared";
+import { rebalanceProjectAssignedSqft } from "@/lib/assignments";
 
 export async function GET(request: NextRequest) {
   try {
@@ -21,6 +22,16 @@ export async function GET(request: NextRequest) {
     if (!fielder) return jsonError("Fielder not found", 404);
 
     const month = request.nextUrl.searchParams.get("month") ?? undefined;
+
+    const assignedProjects = await prisma.assignment.findMany({
+      where: { fielderId: user.fielderId },
+      select: { projectId: true },
+    });
+    await Promise.all(
+      [...new Set(assignedProjects.map((row) => row.projectId))].map((projectId) =>
+        rebalanceProjectAssignedSqft(projectId)
+      )
+    );
 
     const [payments, assignments, expenses, mileageEntries, statement] = await Promise.all([
       prisma.fielderPayment.findMany({
